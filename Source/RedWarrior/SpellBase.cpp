@@ -10,6 +10,7 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Components/PrimitiveComponent.h"
+#include "SpellVFXActor.h"
 
 ASpellBase::ASpellBase()
 {
@@ -68,6 +69,9 @@ ASpellBase::ASpellBase()
 	bUseProjectileMovement = false;
 	ProjectileSpeed = 600.0f;
 	CollisionRadius = 50.0f;
+
+	// VFX actor
+	VFXActor = nullptr;
 
 	// Adjust lifespan for persistent spells (handled in Tick instead)
 	InitialLifeSpan = 0.0f;
@@ -258,19 +262,31 @@ void ASpellBase::SpawnSpellVFX()
 {
 	UNiagaraSystem* VFXToUse = GeneralizedSpellVFX ? GeneralizedSpellVFX : SpellVFX;
 
-	if (VFXToUse)
+	if (!VFXToUse)
 	{
-		VFXComponent->SetAsset(VFXToUse);
-		VFXComponent->Activate(true);
+		if (bDebugDraw)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("SpellActor: No VFX system assigned!"));
+		}
+		return;
+	}
+
+	// Spawn separate VFX actor
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	SpawnParams.Instigator = GetInstigator();
+
+	VFXActor = GetWorld()->SpawnActor<ASpellVFXActor>(ASpellVFXActor::StaticClass(), GetActorLocation(), GetActorRotation(), SpawnParams);
+
+	if (VFXActor)
+	{
+		// Initialize VFX actor
+		VFXActor->Initialize(this, SpellProperties.Aspect, VFXToUse);
 
 		if (bDebugDraw)
 		{
-			UE_LOG(LogTemp, Log, TEXT("SpellActor: Using generalized VFX system"));
+			UE_LOG(LogTemp, Log, TEXT("SpellActor: Spawned separate VFX actor"));
 		}
-	}
-	else if (bDebugDraw)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("SpellActor: No VFX system assigned!"));
 	}
 }
 
@@ -486,6 +502,13 @@ void ASpellBase::OnSpellComplete_Implementation()
 {
 	UE_LOG(LogTemp, Log, TEXT("SpellActor: Spell complete - %s"), *SpellProperties.SpellName.ToString());
 
+	// Destroy the VFX actor first
+	if (VFXActor)
+	{
+		VFXActor->Destroy();
+		VFXActor = nullptr;
+	}
+
 	// Destroy the spell actor
 	Destroy();
 }
@@ -624,7 +647,7 @@ void ASpellBase::CheckForModulation()
 
 void ASpellBase::UpdateVisualFX()
 {
-	if (!VFXComponent)
+	if (!VFXActor)
 	{
 		return;
 	}
@@ -636,6 +659,7 @@ void ASpellBase::UpdateVisualFX()
 	float GroundHug = 0.0f; // 0-1, how much to stick to ground
 	float SwirlStrength = 0.0f; // Curl noise strength
 	float SpreadAngle = 0.0f; // Cone emission angle
+	float OrbitalSpeed = 720.0f; // Degrees per second - rotation speed around projectile
 
 	switch (SpellProperties.Aspect)
 	{
@@ -647,6 +671,7 @@ void ASpellBase::UpdateVisualFX()
 			SwirlStrength = 150.0f; // Strong swirl
 			SpreadAngle = 30.0f; // Wide cone
 			GroundHug = 0.0f; // Float freely
+			OrbitalSpeed = 1400.0f; // Fast spin - full rotation per second
 			break;
 		}
 
@@ -699,6 +724,7 @@ void ASpellBase::UpdateVisualFX()
 			SwirlStrength = 200.0f; // Chaotic
 			SpreadAngle = 15.0f; // Tight beam
 			GroundHug = 0.0f;
+			OrbitalSpeed = 720.0f; // Very fast - 2 rotations per second
 			break;
 		}
 
@@ -731,37 +757,37 @@ void ASpellBase::UpdateVisualFX()
 			break;
 	}
 
-	// ===== SET NIAGARA PARAMETERS =====
-
-	// Color
-	VFXComponent->SetColorParameter(FName("ParticleColor"), AspectColor);
-
-	// Movement pattern - broken into individual components for easier Niagara binding
-	VFXComponent->SetFloatParameter(FName("OrbitalRadius"), MovementPattern.X);
-	VFXComponent->SetFloatParameter(FName("HeightOffset"), MovementPattern.Y);
-	VFXComponent->SetFloatParameter(FName("OutwardVelocity"), MovementPattern.Z);
-
-	VFXComponent->SetFloatParameter(FName("SwirlStrength"), SwirlStrength);
-	VFXComponent->SetFloatParameter(FName("SpreadAngle"), SpreadAngle);
-	VFXComponent->SetFloatParameter(FName("GroundHug"), GroundHug);
+	// ===== PASS PARAMETERS TO VFX ACTOR =====
 
 	// Intensity based on velocity
 	float Intensity = Velocity / 127.0f;
-	VFXComponent->SetFloatParameter(FName("Intensity"), Intensity);
 
-	// Projectile speed (if moving)
-	if (bUseProjectileMovement)
+	// Override intensity for specific aspects
+	if (SpellProperties.Aspect == EElementalAspect::Wind)
 	{
-		VFXComponent->SetFloatParameter(FName("ProjectileSpeed"), ProjectileSpeed);
+		Intensity = 10.0f; // High particle density for Wind
 	}
+
+	// Call VFXActor to set all parameters (including behavior)
+	VFXActor->UpdateVFXParameters(
+		AspectColor,
+		SwirlStrength,
+		SpreadAngle,
+		GroundHug,
+		Intensity,
+		MovementPattern.X, // OrbitalRadius
+		MovementPattern.Y, // HeightOffset
+		MovementPattern.Z, // OutwardVelocity
+		OrbitalSpeed       // Rotation speed (degrees/sec)
+	);
 
 	if (bDebugDraw)
 	{
-		UE_LOG(LogTemp, Log, TEXT("SpellActor VFX: Aspect=%d, Color=(%s), Swirl=%.1f, Spread=%.1f, Ground=%.1f"),
+		UE_LOG(LogTemp, Log, TEXT("SpellActor VFX: Aspect=%d, Color=(%s), Swirl=%.1f, Orbital=%.1f, Ground=%.1f"),
 			static_cast<int32>(SpellProperties.Aspect),
 			*AspectColor.ToString(),
 			SwirlStrength,
-			SpreadAngle,
+			MovementPattern.X,
 			GroundHug);
 	}
 }

@@ -12,6 +12,7 @@ class UNiagaraComponent;
 class USoundBase;
 class USphereComponent;
 class UProjectileMovementComponent;
+class ASpellVFXActor;
 
 /**
  * Base class for all harmonic spells
@@ -167,6 +168,10 @@ protected:
 	/** Single generalized VFX system that accepts parameters */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spell|VFX")
 	UNiagaraSystem* GeneralizedSpellVFX;
+
+	/** Separate VFX actor (spawned at runtime, follows spell with aspect-specific behavior) */
+	UPROPERTY(BlueprintReadOnly, Category = "Spell|VFX")
+	ASpellVFXActor* VFXActor;
 
 	/** Spell audio to play */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spell|Audio")
