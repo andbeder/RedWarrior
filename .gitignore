@@ -1,0 +1,183 @@
+# Unreal Engine .gitignore
+Content/
+
+# Visual Studio 2022
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.sln.DotSettings.user
+
+# Visual Studio cache/options
+.vscode/
+*.code-workspace
+.idea/
+
+# Unreal Engine Build Files
+Binaries/
+Build/
+Intermediate/
+DerivedDataCache/
+
+# Unreal Engine Saved Files
+Saved/
+
+# Compiled source
+*.com
+*.class
+*.dll
+*.exe
+*.o
+*.so
+*.obj
+*.pdb
+*.idb
+*.ipch
+*.pch
+
+# Packages
+*.7z
+*.dmg
+*.gz
+*.iso
+*.jar
+*.rar
+*.tar
+*.zip
+
+# Logs and databases
+*.log
+*.sql
+*.sqlite
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# Unreal Engine Plugin Intermediate
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# Starter Content (optional - uncomment if you want to exclude it)
+# Content/StarterContent/
+
+# Custom exclusions - Documentation working files
+*.tmp
+~$*
+
+# Exclude user-specific VS files
+*.vcxproj.user
+*.vcxproj.filters
+
+# Exclude .uproject if it's auto-generated (usually you want to keep this)
+# *.uproject
+
+# Exclude Xcode files (if developing on Mac)
+*.xcodeproj/
+*.xcworkspace/
+
+# Exclude Android build files
+android/
+Android/
+
+# Exclude iOS build files
+ios/
+IOS/
+
+# Exclude Linux build files
+Linux/
+
+# Shader working directory
+Saved/Shaders/
+Saved/ShaderDebugInfo/
+
+# Crash reports
+Saved/Crashes/
+Saved/Logs/
+
+# Automation logs
+Saved/Automation/
+
+# Config overrides (optional - uncomment if you don't want to track local config changes)
+# Saved/Config/
+
+# Source control files
+*.orig
+
+# Backup files
+*.bak
+*~
+
+# ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# JetBrains Rider
+.idea/
+*.sln.iml
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Node modules (if using any web tools)
+node_modules/
+
+# Python bytecode (if using Python scripts)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Cache files
+*.aps
+*.ncb
+*.opendb
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.db
+*.VC.VC.opendb
+
+# Profiler results
+*.psess
+*.vsp
+*.vspx
+*.sap
+
+# ReSharper/dotCover
+_TeamCity*
+*.dotCover
+
+# NuGet Packages
+*.nupkg
+**/packages/*
+
+# Build outputs
+*.tlog
+*.lastbuildstate
+*.iobj
+*.ipdb
+*.unsuccessfulbuild
+
+# Keep these documentation files
+!*.md
+!*.txt
+!LICENSE
+!README.md
